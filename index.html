@@ -40,7 +40,7 @@ header p{margin:0;max-width:62ch;font-size:17px;opacity:.95}
 .sync{font-size:15px;color:var(--mute)}.sync output{min-width:4.5em;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .stage{display:grid;grid-template-columns:minmax(0,1fr) 270px;grid-template-areas:"board prog" "floor prog";gap:16px;max-width:1240px;margin:0 auto}
 .stage{position:relative}.stage.big{position:fixed;inset:0;z-index:50;max-width:none;margin:0;background:var(--bg);padding:12px;grid-template-rows:auto minmax(0,1fr);height:100%;overflow:auto}.stage.big .fig{aspect-ratio:auto;min-height:240px}.stage.big .prog{display:none}.stage.big{grid-template-columns:minmax(0,1fr);grid-template-areas:"board" "floor"}.stage.big .board{padding-right:150px}
-.exbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.exb{min-height:44px;padding:6px 16px;border-radius:99px;border:2px solid #8b8177;background:transparent;color:#f6f1e8;font:700 16px Barlow;cursor:pointer}.exb:hover{border-color:#f6f1e8}.exb:focus-visible{outline:3px solid #e0a526;outline-offset:2px}.exb:disabled{opacity:.4;cursor:default}
+.exbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.exb{min-height:44px;padding:6px 16px;border-radius:99px;border:2px solid #8b8177;background:transparent;color:#f6f1e8;font:700 16px Barlow;cursor:pointer}.exb:hover{border-color:#f6f1e8}.exb:focus-visible{outline:3px solid #e0a526;outline-offset:2px}.exb#exPause{background:#e0a526;border-color:#e0a526;color:#24170f}.exb:disabled{opacity:.4;cursor:default}
 .fsx{position:absolute;top:10px;right:10px;z-index:3}.fsx[hidden]{display:none}
 .stage:fullscreen{max-width:none;background:var(--bg);padding:20px;grid-template-rows:auto minmax(0,1fr);height:100vh}
 .board{grid-area:board;background:var(--chalk);color:#f6f1e8;border-radius:14px;padding:18px 22px;border:8px solid #6b4a2e;box-shadow:inset 0 0 40px rgba(0,0,0,.5)}
@@ -115,7 +115,7 @@ header p{margin:0;max-width:62ch;font-size:17px;opacity:.95}
   <p class="hint" id="hint"></p>
   <div class="dots" id="dots"></div>
   <div class="next" id="next"></div>
-  <div class="exbar" id="exBar" hidden><button class="exb" id="exPrev">Back</button><button class="exb" id="exAgain">Repeat</button><button class="exb" id="exNext">Next</button><button class="exb" id="exDone">Done</button></div></div>
+  <div class="exbar" id="exBar" hidden><button class="exb" id="exPause">Pause</button><button class="exb" id="exPrev">Back</button><button class="exb" id="exAgain">Repeat</button><button class="exb" id="exNext">Next</button><button class="exb" id="exDone">Stop</button></div></div>
  <div class="fig"><svg id="floor" viewBox="0 0 600 360" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Dance floor seen from above"></svg></div>
  <aside class="prog"><h3 id="progTitle"></h3><p id="progWho"></p><ol id="prog"></ol>
   <p class="legend" id="legend">Squares are leads, circles are follows. Same colour and number means partners. Dotted arrows show where each dancer walks next.</p></aside>
@@ -470,21 +470,27 @@ function exSay(file,text,cb){clearTimeout(ex&&ex.tm);const my=ex;const done=()=>
  ensureAC();fetch('voice/explain/'+selV.slice(4)+'/'+file+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>new Promise((res,rej)=>{const p=ac.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)}))
   .then(buf=>{if(ex!==my)return;clipSrcs.forEach(x=>{try{x.stop()}catch(e){}});const sn=ac.createBufferSource();sn.buffer=buf;sn.connect(voiceBus());sn.onended=done;sn.start();clipSrcs=[sn];clipEnd=ac.currentTime+buf.duration})
   .catch(()=>{if(ex===my)fallback()})}
-function exShow(i){ex.i=i;ex.t0=performance.now();trailKey='';const st=ex.list[i];
+function exShow(i){ex.i=i;ex.t0=performance.now();trailKey='';$('exPause').disabled=false;const st=ex.list[i];
  $('now').textContent=st.name;$('hint').textContent=st.text.replace(/^[^.]*\.\s*/,'');$('next').textContent='Move '+(i+1)+' of '+ex.list.length;$('next').className='next';
  $('energy').hidden=true;setDots(0,0,'none');setProg(dn.idx[st.f.id]);$('exPrev').disabled=i===0;$('exNext').textContent=i===ex.list.length-1?'Finish':'Next';
- exSay(st.file,st.text,()=>{const wait=Math.max(1200,st.n*60/110*1000-(performance.now()-ex.t0)+800);ex.tm=setTimeout(()=>{if(ex.i===i)exGo(i+1)},wait)})}
-function exGo(i){if(!ex)return;if(i<0)i=0;if(i>=ex.list.length){exEnd();return}exShow(i)}
-function exEnd(){const my=ex;$('now').textContent='That’s all of them!';$('hint').textContent='Press Start when everyone’s in place.';$('next').textContent='';ex.i=-1;
+ exSay(st.file,st.text,()=>{const wait=Math.max(1200,st.n*60/110*1000-(performance.now()-ex.t0)+800);ex.tm=setTimeout(()=>{if(!ex||ex.i!==i)return;if(ex.paused)ex.pending=true;else exGo(i+1)},wait)})}
+function exGo(i){if(!ex)return;if(ex.paused)exResume(true);if(i<0)i=0;if(i>=ex.list.length){exEnd();return}exShow(i)}
+function exEnd(){const my=ex;$('now').textContent='That’s all of them!';$('hint').textContent='Press Start when everyone’s in place.';$('next').textContent='';ex.i=-1;$('exPause').disabled=true;
  exSay('outro',EXPLAIN.outro,()=>{});$('exNext').disabled=true;$('exPrev').disabled=false;$('exAgain').disabled=true}
 function exStart(){if(ex)exStop();if(playing)pauseSong();if(tapRunning){tapRunning=false;danceStart=null}ensureAC();ac.resume().catch(()=>{});
- ex={list:exMoves(),i:0,t0:performance.now(),tm:0};$('exBar').hidden=false;$('exNext').disabled=false;$('exAgain').disabled=false;
+ ex={list:exMoves(),i:0,t0:performance.now(),tm:0,paused:false};$('exBar').hidden=false;$('exPause').textContent='Pause';$('exPause').disabled=false;$('exNext').disabled=false;$('exAgain').disabled=false;
  $('now').textContent='Let’s learn the moves';$('hint').textContent=EXPLAIN.intro;$('next').textContent=ex.list.length+' moves';setPos(ex.list[0].frame(ex.list[0].s,0,ex.list[0].n));
  exSay('intro',EXPLAIN.intro,()=>exGo(0));updateUI()}
-function exStop(){if(!ex)return;clearTimeout(ex.tm);ex=null;try{speechSynthesis.cancel()}catch(e){}clipSrcs.forEach(x=>{try{x.stop()}catch(e){}});clipSrcs=[];$('exBar').hidden=true;showStatic();updateUI()}
+function exStop(){if(!ex)return;clearTimeout(ex.tm);if(ex.paused){try{ac&&ac.resume()}catch(e){}}ex=null;try{speechSynthesis.cancel()}catch(e){}clipSrcs.forEach(x=>{try{x.stop()}catch(e){}});clipSrcs=[];$('exBar').hidden=true;showStatic();updateUI()}
+function exPause(){if(!ex||ex.paused)return;ex.paused=true;ex.pt=performance.now();try{ac&&ac.suspend()}catch(e){}try{speechSynthesis.pause()}catch(e){}
+ $('exPause').textContent='Resume';$('next').dataset.was=$('next').textContent;$('next').textContent='Paused'}
+function exResume(quiet){if(!ex||!ex.paused)return;ex.paused=false;ex.t0+=performance.now()-ex.pt;try{ac&&ac.resume()}catch(e){}try{speechSynthesis.resume()}catch(e){}
+ $('exPause').textContent='Pause';if($('next').dataset.was!=null)$('next').textContent=$('next').dataset.was;
+ if(ex.pending&&!quiet){ex.pending=false;const i=ex.i;ex.tm=setTimeout(()=>{if(ex&&ex.i===i&&!ex.paused)exGo(i+1)},800)}ex.pending=false}
+$('exPause').onclick=()=>{if(!ex)return;ex.paused?exResume():exPause()};
 $('explain').onclick=exStart;$('exDone').onclick=exStop;
-$('exNext').onclick=()=>{if(ex)exGo(ex.i+1)};$('exPrev').onclick=()=>{if(!ex)return;$('exNext').disabled=false;$('exAgain').disabled=false;exGo(ex.i<0?ex.list.length-1:ex.i-1)};$('exAgain').onclick=()=>{if(ex&&ex.i>=0)exShow(ex.i)};
-function exFrame(){if(!ex||ex.i<0)return false;const st=ex.list[ex.i],dur=st.n*60/110,t=((performance.now()-ex.t0)/1000/dur)%1;setPos(st.frame(st.s,t,st.n));drawTrails({frame:st.frame,noTrail:st.f.noTrail},st.s,'ex'+ex.i,st.n);return true}
+$('exNext').onclick=()=>{if(ex)exGo(ex.i+1)};$('exPrev').onclick=()=>{if(!ex)return;$('exNext').disabled=false;$('exAgain').disabled=false;exGo(ex.i<0?ex.list.length-1:ex.i-1)};$('exAgain').onclick=()=>{if(ex&&ex.i>=0){if(ex.paused)exResume(true);exShow(ex.i)}};
+function exFrame(){if(!ex||ex.i<0)return false;const st=ex.list[ex.i],dur=st.n*60/110,t=(((ex.paused?ex.pt:performance.now())-ex.t0)/1000/dur)%1;setPos(st.frame(st.s,t,st.n));drawTrails({frame:st.frame,noTrail:st.f.noTrail},st.s,'ex'+ex.i,st.n);return true}
 
 /* ---------- main loop ---------- */
 function loop(){requestAnimationFrame(loop);const bp=beatPos(),run=running();
@@ -622,7 +628,7 @@ $('tapBtn').onclick=doTap;
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;
  if(e.key==='m'||e.key==='M'){e.preventDefault();$('mute').click()}
  else if(e.key==='t'||e.key==='T'){if(mode==='tap'){e.preventDefault();doTap()}}
- else if(e.key===' '&&!e.target.closest('button')){e.preventDefault();$('play').click()}});
+ else if(e.key===' '&&!e.target.closest('button')){e.preventDefault();if(ex)$('exPause').click();else $('play').click()}});
 
 function click(at,acc){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=acc?1600:1100;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(acc?.3:.18,at+.003);g.gain.exponentialRampToValueAtTime(.0001,at+.05);o.connect(g).connect(ac.destination);o.start(at);o.stop(at+.06)}
 setInterval(()=>{if(mode!=='tap'||!tap.ok||!ac||!$('metro').checked)return;const ahead=ac.currentTime+.12;
