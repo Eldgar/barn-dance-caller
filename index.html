@@ -40,6 +40,7 @@ header p{margin:0;max-width:62ch;font-size:17px;opacity:.95}
 .sync{font-size:15px;color:var(--mute)}.sync output{min-width:4.5em;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .stage{display:grid;grid-template-columns:minmax(0,1fr) 270px;grid-template-areas:"board prog" "floor prog";gap:16px;max-width:1240px;margin:0 auto}
 .stage{position:relative}.stage.big{position:fixed;inset:0;z-index:50;max-width:none;margin:0;background:var(--bg);padding:12px;grid-template-rows:auto minmax(0,1fr);height:100%;overflow:auto}.stage.big .fig{aspect-ratio:auto;min-height:240px}.stage.big .prog{display:none}.stage.big{grid-template-columns:minmax(0,1fr);grid-template-areas:"board" "floor"}.stage.big .board{padding-right:150px}
+.exbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.exb{min-height:44px;padding:6px 16px;border-radius:99px;border:2px solid #8b8177;background:transparent;color:#f6f1e8;font:700 16px Barlow;cursor:pointer}.exb:hover{border-color:#f6f1e8}.exb:focus-visible{outline:3px solid #e0a526;outline-offset:2px}.exb:disabled{opacity:.4;cursor:default}
 .fsx{position:absolute;top:10px;right:10px;z-index:3}.fsx[hidden]{display:none}
 .stage:fullscreen{max-width:none;background:var(--bg);padding:20px;grid-template-rows:auto minmax(0,1fr);height:100vh}
 .board{grid-area:board;background:var(--chalk);color:#f6f1e8;border-radius:14px;padding:18px 22px;border:8px solid #6b4a2e;box-shadow:inset 0 0 40px rgba(0,0,0,.5)}
@@ -97,7 +98,7 @@ header p{margin:0;max-width:62ch;font-size:17px;opacity:.95}
   <div class="tempo" id="fine" hidden><span class="status" style="margin-right:auto">Drifting? Fine-tune:</span><button class="btn sm" id="slow1">1 slower</button><button class="btn sm" id="fast1">1 faster</button></div>
  </div>
  <div class="step"><h2>3. Dance!</h2>
-  <div class="row"><button class="btn go" id="play" disabled>Start</button><button class="btn" id="restart" disabled>Restart the calls</button><button class="btn" id="restartSong" disabled>Restart song</button></div>
+  <div class="row"><button class="btn go" id="play" disabled>Start</button><button class="btn" id="restart" disabled>Restart the calls</button><button class="btn" id="restartSong" disabled>Restart song</button><button class="btn" id="explain" disabled>Explain the moves</button></div>
   <div class="row"><label class="chk"><input type="checkbox" id="voice" checked><span>Call moves out loud</span></label><button class="btn sm" id="fs">Full screen</button></div>
   <div class="row"><select class="btn sm" id="voiceSel" aria-label="Caller voice" style="flex:1 1 180px;text-align:start"><option>Default voice</option></select><button class="btn sm" id="testVoice">Test</button></div>
   <label class="row" style="gap:10px"><span style="white-space:nowrap">Caller volume</span><input type="range" id="vol" min="0.5" max="4" step="0.1" value="3" style="flex:1 1 120px;min-height:44px;accent-color:var(--red)"></label>
@@ -113,7 +114,8 @@ header p{margin:0;max-width:62ch;font-size:17px;opacity:.95}
   <div class="now" id="now">Get in your places</div>
   <p class="hint" id="hint"></p>
   <div class="dots" id="dots"></div>
-  <div class="next" id="next"></div></div>
+  <div class="next" id="next"></div>
+  <div class="exbar" id="exBar" hidden><button class="exb" id="exPrev">Back</button><button class="exb" id="exAgain">Repeat</button><button class="exb" id="exNext">Next</button><button class="exb" id="exDone">Done</button></div></div>
  <div class="fig"><svg id="floor" viewBox="0 0 600 360" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Dance floor seen from above"></svg></div>
  <aside class="prog"><h3 id="progTitle"></h3><p id="progWho"></p><ol id="prog"></ol>
   <p class="legend" id="legend">Squares are leads, circles are follows. Same colour and number means partners. Dotted arrows show where each dancer walks next.</p></aside>
@@ -449,9 +451,45 @@ function onBeat(k){
 $('testVoice').onclick=()=>{const on=$('voice').checked;$('voice').checked=true;ensureAC();ac.resume().catch(()=>{});
  if(useRec())playClips(['Circle left','Promenade']);else speak('Circle left! Promenade!','normal');$('voice').checked=on};
 
+
+/* ---------- explain the moves ---------- */
+const EXPLAIN={"intro": "Here are the moves for this dance.", "outro": "That's all of them. Press start, and let's dance!", "reel-fwd": "Forward and back. Walk four steps toward your partner, then four steps back to your place.", "reel-rh": "Right hand turn. Meet your partner in the middle, take right hands, and walk around each other. Keep turning until the next call, then go back to your spot.", "reel-lh": "Left hand turn. Just like the right hand turn, but take left hands and turn the other way.", "reel-dsd": "Do-si-do. Walk toward your partner, pass right shoulders, step around each other back to back, then walk backwards to your place.", "reel-sashD": "Sashay down and back. The top couple joins both hands in the middle and slides sideways all the way down to the bottom, then slides back up to the top. Everyone else claps along.", "reel-cast": "Peel the banana. The top couple turns away from each other and leads their lines down the outside. At the bottom they make an arch, and everyone else meets their partner and goes through the arch, up to the top. The first couple stays at the bottom.", "reel-swap": "New partners. The follows' line slides one place toward the music, and the follow at the top walks down the outside to the bottom. Whoever is across from you is your new partner.", "reel-swing": "Swing your partner. Meet your partner in the middle, link right elbows or hold both hands, and spin around together for eight beats. Then go back to your place.", "all-dip": "Dance in place. Stay right where you are and dance to the music until the next call.", "circle-cl": "Circle left. Everyone holds hands in the big ring and walks to the left.", "circle-cr": "Circle right. Still holding hands, everyone walks the other way, to the right.", "circle-mid": "Into the middle and back. Everyone walks four steps into the middle, then four steps back out.", "circle-move": "Follows, move on to a new partner. The follows let go and walk just inside the ring, past their partner, to the next lead. That's your new partner.", "circle-sw": "Swing your partner. Face your partner, link right elbows or hold both hands, and spin around together for eight beats. Finish beside your partner, facing the middle.", "circle-prom": "Promenade. Turn to walk side by side with your partner, holding hands, around the circle. At the next call, face the middle again.", "trio-tprom": "Trios, dance around the ring. Hold hands in your group of three and dance your way around the circle.", "trio-fig8": "Stop, figure eight. Everyone stops. The centre dancer swings the inside partner once around, then the outside partner once around the other way, tracing a figure eight."};
+let ex=null;
+function exMoves(){let ids=[];
+ if(mode==='file'&&song&&sections(Math.ceil(posAt(rawSongTime()))+8)){const keep=danceStart,kp=plan,ks=sec;danceStart=Math.ceil(posAt(rawSongTime()))+8;plan=null;sec=null;makePlan();ids=plan?plan.map(g=>dn.all[g.j].id):[];danceStart=keep;plan=kp;sec=ks;planKey=''}
+ if(!ids.length)ids=dn.figs.map(f=>f.id);
+ const seen=new Set(),out=[];for(const id of ids){const k=id==='sashU'?'sashD':id==='mid2'?'mid':id;if(seen.has(k))continue;seen.add(k);
+  const f=dn.all[dn.idx[k]],file=k==='dip'?'all-dip':dn.key+'-'+k,s0=dn.init();let frame=(s,t,n)=>f.frame(s,t,n),n=f.beats,name=f.call;
+  if(k==='sashD'){const u=dn.all[dn.idx.sashU];frame=(s,t)=>t<.5?f.frame(s,t*2):u.frame(s,t*2-1);n=16;name='Sashay down and back'}
+  if(f.flex==='travel')n=16;
+  out.push({f,name,file,text:EXPLAIN[file]||f.hint,frame,n,s:s0})}return out}
+function exSay(file,text,cb){clearTimeout(ex&&ex.tm);const my=ex;const done=()=>{if(ex===my)cb()};
+ if(!$('voice').checked){ex.tm=setTimeout(done,Math.max(2500,text.length*55));return}
+ const fallback=()=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);if(chosen){u.voice=chosen;u.lang=chosen.lang}u.onend=done;u.onerror=done;speechSynthesis.speak(u)}catch(e){ex.tm=setTimeout(done,text.length*55)}};
+ if(!useRec()){fallback();return}
+ ensureAC();fetch('voice/explain/'+selV.slice(4)+'/'+file+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>new Promise((res,rej)=>{const p=ac.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)}))
+  .then(buf=>{if(ex!==my)return;clipSrcs.forEach(x=>{try{x.stop()}catch(e){}});const sn=ac.createBufferSource();sn.buffer=buf;sn.connect(voiceBus());sn.onended=done;sn.start();clipSrcs=[sn];clipEnd=ac.currentTime+buf.duration})
+  .catch(()=>{if(ex===my)fallback()})}
+function exShow(i){ex.i=i;ex.t0=performance.now();trailKey='';const st=ex.list[i];
+ $('now').textContent=st.name;$('hint').textContent=st.text.replace(/^[^.]*\.\s*/,'');$('next').textContent='Move '+(i+1)+' of '+ex.list.length;$('next').className='next';
+ $('energy').hidden=true;setDots(0,0,'none');setProg(dn.idx[st.f.id]);$('exPrev').disabled=i===0;$('exNext').textContent=i===ex.list.length-1?'Finish':'Next';
+ exSay(st.file,st.text,()=>{const wait=Math.max(1200,st.n*60/110*1000-(performance.now()-ex.t0)+800);ex.tm=setTimeout(()=>{if(ex.i===i)exGo(i+1)},wait)})}
+function exGo(i){if(!ex)return;if(i<0)i=0;if(i>=ex.list.length){exEnd();return}exShow(i)}
+function exEnd(){const my=ex;$('now').textContent='That’s all of them!';$('hint').textContent='Press Start when everyone’s in place.';$('next').textContent='';ex.i=-1;
+ exSay('outro',EXPLAIN.outro,()=>{});$('exNext').disabled=true;$('exPrev').disabled=false;$('exAgain').disabled=true}
+function exStart(){if(ex)exStop();if(playing)pauseSong();if(tapRunning){tapRunning=false;danceStart=null}ensureAC();ac.resume().catch(()=>{});
+ ex={list:exMoves(),i:0,t0:performance.now(),tm:0};$('exBar').hidden=false;$('exNext').disabled=false;$('exAgain').disabled=false;
+ $('now').textContent='Let’s learn the moves';$('hint').textContent=EXPLAIN.intro;$('next').textContent=ex.list.length+' moves';setPos(ex.list[0].frame(ex.list[0].s,0,ex.list[0].n));
+ exSay('intro',EXPLAIN.intro,()=>exGo(0));updateUI()}
+function exStop(){if(!ex)return;clearTimeout(ex.tm);ex=null;try{speechSynthesis.cancel()}catch(e){}clipSrcs.forEach(x=>{try{x.stop()}catch(e){}});clipSrcs=[];$('exBar').hidden=true;showStatic();updateUI()}
+$('explain').onclick=exStart;$('exDone').onclick=exStop;
+$('exNext').onclick=()=>{if(ex)exGo(ex.i+1)};$('exPrev').onclick=()=>{if(!ex)return;$('exNext').disabled=false;$('exAgain').disabled=false;exGo(ex.i<0?ex.list.length-1:ex.i-1)};$('exAgain').onclick=()=>{if(ex&&ex.i>=0)exShow(ex.i)};
+function exFrame(){if(!ex||ex.i<0)return false;const st=ex.list[ex.i],dur=st.n*60/110,t=((performance.now()-ex.t0)/1000/dur)%1;setPos(st.frame(st.s,t,st.n));drawTrails({frame:st.frame,noTrail:st.f.noTrail},st.s,'ex'+ex.i,st.n);return true}
+
 /* ---------- main loop ---------- */
 function loop(){requestAnimationFrame(loop);const bp=beatPos(),run=running();
  $('pulse').style.opacity=bp!=null&&(run||mode==='tap')&&bp-Math.floor(bp)<.18?1:.15;
+ if(ex){exFrame();return}
  if(!run||danceStart==null||bp==null)return;
  const pk=[mode,danceStart,dn.name,song&&song.P,song&&song.beats.length].join('|');if(pk!==planKey){planKey=pk;buildPlan()}
  if(mode==='file'&&song&&song.endBeat!=null&&bp>=song.endBeat){finish();return}
@@ -463,7 +501,7 @@ function loop(){requestAnimationFrame(loop);const bp=beatPos(),run=running();
 /* ---------- controls ---------- */
 function updateUI(){const ready=mode==='file'?!!song:tap.ok,run=running();
  $('play').disabled=!ready;$('play').textContent=run?(mode==='file'?'Pause':'Stop'):(mode==='file'&&rawSongTime()>0.5?'Resume':'Start');
- $('restart').disabled=!run;$('restartSong').disabled=!(mode==='file'&&song);$('restartSong').hidden=mode!=='file';$('half').disabled=$('dbl').disabled=!ready;
+ $('restart').disabled=!run;$('explain').disabled=!ready;$('restartSong').disabled=!(mode==='file'&&song);$('restartSong').hidden=mode!=='file';$('half').disabled=$('dbl').disabled=!ready;
  $('fine').hidden=mode!=='tap';$('slow1').disabled=$('fast1').disabled=!tap.ok;
  const ps=periodSec();$('bpm').textContent=ready&&ps?Math.round(60/ps)+' beats per minute':'No beat yet';$('syncV').textContent=sync+' ms'}
 async function wake(){try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
@@ -479,7 +517,7 @@ function endSong(){playing=false;danceStart=null;offAC=0;try{aud.currentTime=0}c
 aud.onended=()=>{if(eng==='el')endSong()};
 aud.onwaiting=()=>{clkO=null};aud.onseeked=()=>{clkO=null};
 aud.onerror=()=>{if(playing&&eng==='el'&&abuf){eng='ac';offAC=0;startAC()}else eng='ac'};
-$('play').onclick=async()=>{ensureAC();ac.resume().catch(()=>{});if(useRec())getBufs(selV.slice(4));if(mode==='tap'){try{await ac.resume()}catch(e){}}
+$('play').onclick=async()=>{if(ex)exStop();ensureAC();ac.resume().catch(()=>{});if(useRec())getBufs(selV.slice(4));if(mode==='tap'){try{await ac.resume()}catch(e){}}
  if(mode==='file'){if(!song)return;playing?pauseSong():startSong()}
  else{if(!tap.ok)return;tapRunning=!tapRunning;if(tapRunning){danceStart=Math.ceil(beatPos())+8;lastIb=null;wake()}else{danceStart=null;showStatic()}}
  updateUI()};
