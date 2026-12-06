@@ -86,7 +86,8 @@ header p{margin:0;max-width:62ch;font-size:17px;opacity:.95}
    <button class="btn" data-m="file" aria-pressed="true">Song file<small>MP3, WAV, M4A</small></button>
    <button class="btn" data-m="tap" aria-pressed="false">Tap along<small>music on another device</small></button>
   </div>
-  <div id="filePane" style="display:flex;flex-direction:column;gap:8px"><label class="btn file">Choose a fiddle tune<input type="file" id="fileIn" accept="audio/*"></label>
+  <div id="filePane" style="display:flex;flex-direction:column;gap:8px">
+  <div id="songList" hidden><p class="status" style="margin:0 0 6px">Pick a song:</p><div class="seg" id="songBtns"></div></div><label class="btn file">Choose a fiddle tune<input type="file" id="fileIn" accept="audio/*"></label>
    <button class="btn sm" id="demo" style="align-self:flex-start">Or try a demo tune first</button>
    <p class="status" id="fileStatus">Pick a song from this computer or phone. It plays from here, so plug this device into your speakers.</p></div>
   <div id="tapPane" hidden><button class="btn big" id="tapBtn">Tap the beat</button>
@@ -561,6 +562,14 @@ function demoWav(){const sr=22050,bpm=116,sec=56,n=sr*sec,x=new Float32Array(n),
  ws(0,'RIFF');dv.setUint32(4,36+n*2,true);ws(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);
  dv.setUint32(24,sr,true);dv.setUint32(28,sr*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);ws(36,'data');dv.setUint32(40,n*2,true);
  for(let i=0;i<n;i++)dv.setInt16(44+i*2,clamp(x[i],-1,1)*32767,true);return new Blob([buf],{type:'audio/wav'})}
+/* songs that come with the website (songs/songs.json); hidden where the folder isn't there */
+fetch('songs/songs.json').then(r=>r.ok?r.json():null).then(list=>{if(!Array.isArray(list)||!list.length)return;
+ const box=$('songBtns');box.replaceChildren(...list.map(x=>{const b=document.createElement('button');b.className='btn';b.setAttribute('aria-pressed','false');
+  const nm=document.createElement('span');nm.textContent=String(x.name);const sm=document.createElement('small');sm.textContent=String(x.length||'');b.append(nm,sm);
+  b.onclick=async()=>{for(const o of box.children)o.setAttribute('aria-pressed',String(o===b));ensureAC();ac.resume().catch(()=>{});
+   setStatus('Downloading "'+x.name+'"…');try{const r=await fetch('songs/'+encodeURIComponent(x.file));if(!r.ok)throw 0;loadSong(await r.blob(),String(x.name))}
+   catch(e){setStatus('Couldn’t download "'+x.name+'". Check the internet connection and try again.')}};return b}));
+ $('songList').hidden=false;$('fileIn').closest('label').firstChild.textContent='Or choose your own song '}).catch(()=>{});
 $('demo').onclick=()=>{try{loadSong(demoWav(),'Demo tune')}catch(e){setStatus('Couldn\'t make the demo tune here.')}};
 
 function doTap(){ensureAC();ac.resume().catch(()=>{});const t=ac.currentTime,T=tap.times;
