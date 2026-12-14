@@ -1,6 +1,29 @@
 [
-  {"name": "Highland Dance", "file": "highland-dance.mp3", "length": "3:00"},
-  {"name": "Heather Dance", "file": "heather-dance.mp3", "length": "3:09"},
-  {"name": "Irish Stepdance Spirit", "file": "irish-stepdance-spirit.mp3", "length": "3:05"},
-  {"name": "Spirit of the Dance", "file": "spirit-of-the-dance.mp3", "length": "10:20"}
+  {
+    "name": "Reel the Set",
+    "file": "reel-the-set.mp3",
+    "length": "3:52",
+    "map": "reel-the-set.map.json",
+    "dance": "reel"
+  },
+  {
+    "name": "Highland Dance",
+    "file": "highland-dance.mp3",
+    "length": "3:00"
+  },
+  {
+    "name": "Heather Dance",
+    "file": "heather-dance.mp3",
+    "length": "3:09"
+  },
+  {
+    "name": "Irish Stepdance Spirit",
+    "file": "irish-stepdance-spirit.mp3",
+    "length": "3:05"
+  },
+  {
+    "name": "Spirit of the Dance",
+    "file": "spirit-of-the-dance.mp3",
+    "length": "10:20"
+  }
 ]

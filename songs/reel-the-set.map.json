@@ -1,0 +1,109 @@
+{
+ "song": "Reel the Set",
+ "bpm": 121,
+ "end": 230.609,
+ "sections": [
+  {
+   "t": 0.0,
+   "type": "intro",
+   "round": 0,
+   "why": "soft solo fiddle, quietest part"
+  },
+  {
+   "t": 16.881,
+   "type": "calm",
+   "round": 1,
+   "why": "guitar and light stomp come in"
+  },
+  {
+   "t": 32.775,
+   "type": "full",
+   "round": 1,
+   "why": "jumps about 4 dB louder: full band"
+  },
+  {
+   "t": 48.681,
+   "type": "claps",
+   "round": 1,
+   "why": "new texture, ends with an 8-beat stop-time break (1:04)"
+  },
+  {
+   "t": 68.476,
+   "type": "peak",
+   "round": 1,
+   "why": "fastest fiddling of round 1"
+  },
+  {
+   "t": 88.305,
+   "type": "march",
+   "round": 1,
+   "why": "bass drops out, about 3 dB quieter"
+  },
+  {
+   "t": 96.247,
+   "type": "build",
+   "round": 1,
+   "why": "rising high hits (snare roll)"
+  },
+  {
+   "t": 104.153,
+   "type": "calm",
+   "round": 2,
+   "why": "drums thin out (bigger than round 1 calm)"
+  },
+  {
+   "t": 127.907,
+   "type": "full",
+   "round": 2,
+   "why": "louder again, extra percussion"
+  },
+  {
+   "t": 135.814,
+   "type": "claps",
+   "round": 2,
+   "why": "new texture, ends with a stop-time break (2:27)"
+  },
+  {
+   "t": 149.641,
+   "type": "peak",
+   "round": 2,
+   "why": "fastest fiddling of round 2"
+  },
+  {
+   "t": 167.393,
+   "type": "march",
+   "round": 2,
+   "why": "bass drops out again"
+  },
+  {
+   "t": 171.328,
+   "type": "build",
+   "round": 2,
+   "why": "snare hits, then very fast rolls (banjo)"
+  },
+  {
+   "t": 183.136,
+   "type": "calm",
+   "round": 3,
+   "why": "a little quieter"
+  },
+  {
+   "t": 190.984,
+   "type": "full",
+   "round": 3,
+   "why": "big hit pattern, loud"
+  },
+  {
+   "t": 198.856,
+   "type": "peak",
+   "round": 3,
+   "why": "loudest part of the song"
+  },
+  {
+   "t": 210.628,
+   "type": "outro",
+   "round": 0,
+   "why": "everything drops away, final chord"
+  }
+ ]
+}
