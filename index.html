@@ -259,10 +259,10 @@ circle.figs.splice(circle.figs.findIndex(f=>f.id==='sw'),0,{id:'move',beats:8,ca
 /* Dance in place: fills short gaps in every dance */
 const bob=t=>Math.abs(Math.sin(TAU*2*t));
 const DIP={id:'dip',beats:8,call:'Dance in place',hint:'Stay right where you are and dance to the music until the next call.',noTrail:1};
-reel.extra.push({...DIP,frame:(s,t)=>reelD.map(d=>{const p=rb(s,d);return{x:p.x,y:p.y-5*bob(t)}})});
-circle.extra.push({...DIP,frame:(s,t)=>circD.map((_,k)=>home(s,k,R+5*bob(t)))});
+reel.extra.push({...DIP,frame:(s,t,n=8)=>reelD.map(d=>{const p=rb(s,d);return{x:p.x,y:p.y-5*bob(t*n/8)}})});
+circle.extra.push({...DIP,frame:(s,t,n=8)=>circD.map((_,k)=>home(s,k,R+5*bob(t*n/8)))});
 trio.pools.lively=['fig8','tprom'];
-trio.extra.push({...DIP,frame:(s,t)=>trioD.map(d=>{const p=tp(s,d);return{x:p.x,y:p.y-5*bob(t)}})});
+trio.extra.push({...DIP,frame:(s,t,n=8)=>trioD.map(d=>{const p=tp(s,d);return{x:p.x,y:p.y-5*bob(t*n/8)}})});
 /* moves that repeat until the section ends (swing, forward and back, into the middle…) */
 /* ---------- extra Virginia Reel figures used by song maps ---------- */
 /* the cast-off procession, shared by Cast off, Form the arch and Peel the banana: u runs 0..1, step brings the head couple home */
@@ -368,7 +368,7 @@ const running=()=>mode==='file'?playing:tapRunning;
 const cycleLen=()=>dn.figs.reduce((a,f)=>a+f.beats,0);
 function locate(b){if(b<0)return null;
  if(plan){let lo=0,hi=plan.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(plan[m].b<=b)lo=m;else hi=m-1}
-  const g=plan[lo],nx=plan[lo+1]||g,into=b-g.b;return{f:dn.all[g.j],s:g.s,n:g.n,t:clamp(into/g.n,0,1),into,j:g.j,key:'p'+lo,next:dn.all[nx.j],hit:g.hit}}
+  const g=plan[lo],nx=plan[lo+1]||g,into=b-g.b;return{f:dn.all[g.j],s:g.s,n:g.n,t:clamp(into/g.n,0,1),into,j:g.j,key:'p'+lo,next:dn.all[nx.j],hit:g.hit,quiet:!!g.quiet}}
  const L=cycleLen(),c=Math.floor(b/L);let r=b-c*L,acc=0;
  for(let j=0;j<dn.figs.length;j++){const f=dn.figs[j];if(r<acc+f.beats)return{f,s:stateAt(c,j),n:f.beats,t:(r-acc)/f.beats,into:r-acc,j,key:c+'-'+j,next:dn.figs[(j+1)%dn.figs.length]};acc+=f.beats}
  return{f:dn.figs[0],s:dn.init(),n:dn.figs[0].beats,t:0,into:0,j:0,key:'x',next:dn.figs[1]}}
@@ -394,31 +394,25 @@ function sections(start){if(!song||!song.bf)return null;const bf=song.bf,n=song.
  const bcls=[];S.forEach(x=>{for(let i=0;i<x.len;i++)bcls.push(x.cls)});
  S.forEach((x,i)=>{if(x.cls==='lively'&&i&&S[i-1].cls==='calm')for(let b=Math.max(S[i-1].b0,x.b0-8);b<x.b0;b++)bcls[b]='building'});
  return{S,bcls}}
+/* Calls only when the music changes: one featured move, then the dance's default (not called again) until the next change */
+const DEF={reel:'dip',circle:'prom',trio:'tprom'},FLEN={fwd:16,dsd:16,rh:16,lh:16,two:16,swing:8,sw:8,mid:16,cl:16,cr:16,honor:8,bow:8,reelset:32};
+function planner(fill){const F=id=>dn.all[dn.idx[id]],D=DEF[dn.key],dj=dn.idx[D];plan=[];let st=cp(dn.init()),said=false;
+ const push=(id,n,o)=>{const f=F(id);plan.push(Object.assign({b:0,n,j:dn.idx[id],s:st,hit:false},o));st=f.end?f.end(st,n):st};
+ const def=(n,o)=>{if(n<=0)return;const g=plan[plan.length-1],f=F(D);if(g&&g.j===dj){g.n+=n;st=f.end?f.end(g.s,g.n):g.s;return}push(D,n,Object.assign({},o,{hit:false,quiet:said}));said=true};
+ const place=(L,ids,o,tail=[])=>{const len=id=>FLEN[id]||F(id).beats,all=ids.concat(tail);if(L<8||!all.length){def(L,o);return[[F(D).call+' (no call)',L]]}
+  let ns=all.map(len),used=ns.reduce((s,v)=>s+v,0);
+  if(used>L){const base=Math.floor(L/all.length),ex=L-base*all.length;ns=all.map((_,q)=>base+(q<ex?1:0));used=L}
+  const mv=[];ids.forEach((id,q)=>{push(id,ns[q],q?{sec:o.sec}:o);mv.push([F(id).call,ns[q]])});
+  if(L-used>0){def(L-used,{sec:o.sec});mv.push([F(D).call+' (no call)',L-used])}
+  tail.forEach((id,q)=>{const n=ns[ids.length+q];push(id,n,{sec:o.sec});mv.push([F(id).call,n])});return mv};
+ fill(place);let b=0;for(const g of plan){g.b=b;b+=g.n}}
+function featPool(c){const out=[];for(const e of (dn.pools[c]||[])){const ids=(Array.isArray(e)?e:[e]).filter(id=>id!=='dip'&&id!==DEF[dn.key]);if(ids.length&&!out.some(o=>o.join()===ids.join()))out.push(ids)}return out}
 function makePlan(){if(useMap()){mapPlan();return}if(mode!=='file'||!song||danceStart==null)return;sec=sections(danceStart);if(!sec)return;
- const F=id=>dn.all[dn.idx[id]],ptr={calm:0,lively:0};plan=[];let st=cp(dn.init()),lastSwap=-9,calmSecs=0;
- const lastId=()=>plan.length?dn.all[plan[plan.length-1].j].id:null;
- const add=(id,n,hit)=>{const f=F(id),g=plan[plan.length-1];
-  if(g&&dn.all[g.j].id===id&&f.flex&&g.n+n<=(f.max||999)){g.n+=n;st=f.end?f.end(g.s,g.n):g.s;return}
-  plan.push({b:0,n,j:dn.idx[id],s:st,hit});st=f.end?f.end(st,n):st;if(id===dn.pools.swap)lastSwap=plan.length-1};
- for(const [si,x] of sec.S.entries()){let rem=x.len;const items=[],hit=x.cls==='lively'&&si>0;
-  const afterBig=x.cls==='calm'&&si>0&&sec.S[si-1].cls==='lively',beforeBig=sec.S[si+1]&&sec.S[si+1].cls==='lively';
-  if(x.cls==='calm'&&afterBig&&beforeBig&&rem<=12){items.push(['dip',rem]);rem=0}
-  else{let swapped=false;
-   if(x.cls==='calm'&&dn.pools.swap){if(calmSecs++%2===1&&rem>=16&&plan.length-lastSwap>=3){items.push([dn.pools.swap,8]);rem-=8;swapped=true}}
-   if(afterBig&&!swapped&&rem>=24&&lastId()!=='dip'){items.push(['dip',8]);rem-=8}}
-  const pool=dn.pools[x.cls];let guard=0;
-  while(rem>0&&guard++<50){if(rem<=8&&items.length){items.push(['dip',rem]);rem=0;break}let pick=null;
-   for(let k=0;k<pool.length;k++){const e=pool[(ptr[x.cls]+k)%pool.length],ids=Array.isArray(e)?e:[e],f0=F(ids[0]);
-    if(!items.length&&ids[0]===lastId()&&pool.length>1)continue;
-    if(ids.length===1&&f0.flex){pick={ids,n:Math.min(rem<=32?rem:rem<=56?Math.round(rem/8)*4:32,f0.max||999)};}
-    else if(ids.length>1||!f0.flex){const len=ids.reduce((a,id)=>a+F(id).beats,0);if(len<=rem&&(rem-len===0||rem-len>=8))pick={ids,n:0}}
-    if(pick){ptr[x.cls]=(ptr[x.cls]+k+1)%pool.length;break}}
-   if(!pick){const e=pool.find(e=>!Array.isArray(e)&&F(e).flex&&!F(e).max)||'dip';pick={ids:[e],n:rem}}
-   for(const id of pick.ids){const n=pick.ids.length===1&&F(id).flex?pick.n:F(id).beats;items.push([id,n]);rem-=n}}
-  /* the same stretchy move twice in a row becomes one longer move, called once */
-  const merged=[];for(const it of items){const last=merged[merged.length-1];if(last&&last[0]===it[0]&&F(it[0]).flex&&last[1]+it[1]<=(F(it[0]).max||999))last[1]+=it[1];else merged.push(it.slice())}
-  merged.forEach(([id,n],i)=>add(id,n,hit&&i===0))}
- let b=0;for(const g of plan){g.b=b;b+=g.n}}
+ const rot={calm:0,lively:0};let calmSecs=0,lastSwap=-9;
+ planner(place=>sec.S.forEach((x,si)=>{let ids=[];
+  if(x.cls==='calm'&&dn.pools.swap&&calmSecs++%2===1&&plan.length-lastSwap>=3){ids=[dn.pools.swap];lastSwap=plan.length}
+  else{const P=featPool(x.cls);if(P.length)ids=P[rot[x.cls]++%P.length]}
+  place(x.len,ids,{sec:si,hit:x.cls==='lively'&&si>0})}))}
 function buildPlan(){plan=null;sec=null;mapSecs=null;makePlan();renderProg();renderTimeline()}
 /* ---------- Song map mode: a hand-checked map of one song's sections ---------- */
 const SEC_FIGS={intro:['honor'],calm:['fwd','dsd'],full:['rh','lh','two','swing'],claps:['sashD','sashU'],peak:['reelset'],march:['castoff'],build:['arch'],outro:['fwd','bow']};
@@ -434,13 +428,12 @@ function mapSections(){const S=song.map.sections,fx=mapFix(),nb=song.beats.lengt
  const out=S.map((x,i)=>({i,type:fx.type[i]||x.type,orig:x.type,round:x.round||0,why:x.why||'',off:fx.off[i]||0,b0:i?Math.round(posAt(x.t))+(fx.off[i]||0):0}));
  for(let i=1;i<out.length;i++)out[i].b0=clamp(out[i].b0,out[i-1].b0+2,endB-2*(out.length-i));
  out.forEach((x,i)=>{x.b1=i<out.length-1?out[i+1].b0:endB;x.t0=i?song.beats[x.b0]:0;x.fixed=!!(x.off||x.type!==x.orig)});return out}
-function mapPlan(){mapSecs=mapSections();const F=id=>dn.all[dn.idx[id]];plan=[];let st=cp(dn.init());
- mapSecs.forEach((x,si)=>{let ids=SEC_FIGS[x.type].slice();const L=x.b1-x.b0;if(L<=0)return;
-  if(x.type==='march'&&(mapSecs[si+1]||{}).type!=='build')ids=['castarch'];
-  if(x.type==='build'&&(mapSecs[si-1]||{}).type!=='march')ids=['castarch'];
-  if(x.type==='full'&&L<24)ids=['rh','lh'];if(L<ids.length&&x.type!=='claps')ids=ids.slice(0,L);
-  const base=Math.floor(L/ids.length),extra=L-base*ids.length;let b=x.b0;x.moves=[];
-  ids.forEach((id,q)=>{const n=base+(q<extra?1:0),f=F(id);plan.push({b,n,j:dn.idx[id],s:st,hit:false,sec:si});x.moves.push([f.call,n]);st=f.end?f.end(st,n):st;b+=n})})}
+function mapPlan(){mapSecs=mapSections();const rot={},R=(k,arr)=>arr[((rot[k]=(rot[k]||0)+1)-1)%arr.length];
+ planner(place=>mapSecs.forEach((x,si)=>{const L=x.b1-x.b0;x.moves=[];if(L<=0)return;let ids=[],tail=[];
+  switch(x.type){case'intro':ids=['honor'];break;case'calm':ids=R('c',[['fwd'],['dsd']]);break;case'full':ids=R('f',[['swing'],['two'],['rh'],['lh']]);break;
+   case'claps':ids=['sashD','sashU'];break;case'peak':ids=['reelset'];break;case'march':ids=['cast'];break;
+   case'build':ids=(mapSecs[si-1]||{}).type==='march'?[]:['cast'];break;case'outro':ids=['fwd'];tail=['bow'];break}
+  x.moves=place(L,ids,{sec:si},tail)}))}
 const mm=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
 function renderTimeline(){const box=$('mapTl'),on=useMap()&&!!mapSecs;box.hidden=!on;if(!on)return;
  const total=mapSecs[mapSecs.length-1].b1,bar=$('tlBar');
@@ -468,7 +461,7 @@ $('mapSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;mapOn=b.
 function renderProg(){const li=(j,len)=>`<li data-j="${j}"><span>${dn.all[j].call}</span><b>${len}</b></li>`;
  if(plan&&useMap()){$('prog').innerHTML='<li class="grp">Moves for this song, in order</li>'+[...new Set(plan.map(g=>g.j))].map(j=>li(j,'fits its section')).join('');progJ=-2;return}
  if(plan){const g=c=>[...new Set(dn.pools[c].flat())].map(id=>{const f=dn.all[dn.idx[id]];return li(dn.idx[id],f.flex?'fits the music':f.beats+' beats')}).join('');
-  $('prog').innerHTML='<li class="grp">Quiet parts and buildups</li>'+(dn.pools.swap?li(dn.idx[dn.pools.swap],'8 beats'):'')+g('calm')+'<li class="grp">Big parts</li>'+g('lively')+'<li class="grp">Short gaps</li>'+li(dn.idx.dip,'fits the music')}
+  $('prog').innerHTML='<li class="grp">Between calls</li>'+li(dn.idx[DEF[dn.key]],'until the music changes')+'<li class="grp">Quiet parts and buildups</li>'+(dn.pools.swap?li(dn.idx[dn.pools.swap],'8 beats'):'')+g('calm')+'<li class="grp">Big parts</li>'+g('lively')+'<li class="grp">Short gaps</li>'+li(dn.idx.dip,'fits the music')}
  else $('prog').innerHTML=dn.figs.map((f,j)=>li(j,f.beats+' beats')).join('');progJ=-2}
 const firstFig=()=>plan?dn.all[plan[0].j]:dn.figs[0];
 function stateAt(c,j){let s=cp(dn.init());const e=f=>f.end?f.end(s):s;for(let k=0;k<c;k++)for(const f of dn.figs)s=e(f);for(let k=0;k<j;k++)s=e(dn.figs[k]);return s}
@@ -557,13 +550,13 @@ function finish(){if(doneFor===danceStart)return;doneFor=danceStart;rec0()?playC
  $('now').textContent='Great job!';$('hint').textContent='That\u2019s the end of the tune. Give yourselves a big hand!';$('next').textContent='';$('next').className='next';setDots(0,0,'none');setProg(-1);$('energy').hidden=true}
 const rec0=()=>useRec();
 function onBeat(k){
- if(useMap()){if(song.endBeat!=null&&k+2>=song.endBeat-.5)return;const L2=locate(k+2);if(L2&&L2.into===0)useRec()?playClips([L2.f.call]):speak(L2.f.call,'normal');return}
+ if(useMap()){if(song.endBeat!=null&&k+2>=song.endBeat-.5)return;const L2=locate(k+2);if(L2&&L2.into===0&&!L2.quiet)useRec()?playClips([L2.f.call]):speak(L2.f.call,'normal');return}
  if(mode==='file'&&song&&song.endBeat!=null&&danceStart+k>=song.endBeat-.5)return;
  const L=k===-8?null:locate(k),rec=useRec();
  if(k===-8){rec?playClips(['#intro-'+dn.key]):speak(dn.intro,'normal');return}
  if(!L)return;
  if(L.f.mid&&L.into===L.f.mid.at){rec?playClips([L.f.mid.key]):speak(L.f.mid.say,'normal');return}
- if(L.into===0)rec?playClips([L.f.call]):speak(L.f.call,'normal')}
+ if(L.into===0&&!L.quiet)rec?playClips([L.f.call]):speak(L.f.call,'normal')}
 $('testVoice').onclick=()=>{const on=$('voice').checked;$('voice').checked=true;ensureAC();ac.resume().catch(()=>{});
  if(useRec())playClips(['Circle left','Promenade']);else speak('Circle left! Promenade!','normal');$('voice').checked=on};
 
