@@ -1,0 +1,109 @@
+{
+ "song": "The Highland Charge",
+ "bpm": 129,
+ "end": 230.609,
+ "sections": [
+  {
+   "t": 0.0,
+   "type": "intro",
+   "round": 0,
+   "why": "quiet opening"
+  },
+  {
+   "t": 16.242,
+   "type": "calm",
+   "round": 0,
+   "why": "quiet opening, continued"
+  },
+  {
+   "t": 31.161,
+   "type": "calm",
+   "round": 0,
+   "why": "quiet opening, continued"
+  },
+  {
+   "t": 46.289,
+   "type": "calm",
+   "round": 0,
+   "why": "quiet opening, continued"
+  },
+  {
+   "t": 61.37,
+   "type": "calm",
+   "round": 0,
+   "why": "quiet opening, continued"
+  },
+  {
+   "t": 76.405,
+   "type": "full",
+   "round": 1,
+   "why": "loud: full band"
+  },
+  {
+   "t": 91.231,
+   "type": "claps",
+   "round": 1,
+   "why": "loud, next phrase"
+  },
+  {
+   "t": 106.057,
+   "type": "calm",
+   "round": 1,
+   "why": "quiet stretch"
+  },
+  {
+   "t": 120.813,
+   "type": "calm",
+   "round": 1,
+   "why": "quiet stretch"
+  },
+  {
+   "t": 135.442,
+   "type": "peak",
+   "round": 1,
+   "why": "loud, third phrase"
+  },
+  {
+   "t": 142.745,
+   "type": "build",
+   "round": 1,
+   "why": "short dip after the big part"
+  },
+  {
+   "t": 150.059,
+   "type": "full",
+   "round": 2,
+   "why": "loud: full band"
+  },
+  {
+   "t": 164.618,
+   "type": "claps",
+   "round": 2,
+   "why": "loud, next phrase"
+  },
+  {
+   "t": 178.968,
+   "type": "peak",
+   "round": 2,
+   "why": "loud, third phrase"
+  },
+  {
+   "t": 193.492,
+   "type": "build",
+   "round": 2,
+   "why": "big part keeps going: new head couple"
+  },
+  {
+   "t": 207.981,
+   "type": "full",
+   "round": 3,
+   "why": "loud: full band"
+  },
+  {
+   "t": 217.049,
+   "type": "outro",
+   "round": 0,
+   "why": "last 8 bars"
+  }
+ ]
+}

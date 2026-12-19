@@ -438,7 +438,7 @@ function mapPlan(){mapSecs=mapSections();const F=id=>dn.all[dn.idx[id]];plan=[];
  mapSecs.forEach((x,si)=>{let ids=SEC_FIGS[x.type].slice();const L=x.b1-x.b0;if(L<=0)return;
   if(x.type==='march'&&(mapSecs[si+1]||{}).type!=='build')ids=['castarch'];
   if(x.type==='build'&&(mapSecs[si-1]||{}).type!=='march')ids=['castarch'];
-  if(L<ids.length&&x.type!=='claps')ids=ids.slice(0,L);
+  if(x.type==='full'&&L<24)ids=['rh','lh'];if(L<ids.length&&x.type!=='claps')ids=ids.slice(0,L);
   const base=Math.floor(L/ids.length),extra=L-base*ids.length;let b=x.b0;x.moves=[];
   ids.forEach((id,q)=>{const n=base+(q<extra?1:0),f=F(id);plan.push({b,n,j:dn.idx[id],s:st,hit:false,sec:si});x.moves.push([f.call,n]);st=f.end?f.end(st,n):st;b+=n})})}
 const mm=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');

@@ -7,6 +7,34 @@
     "dance": "reel"
   },
   {
+    "name": "The Highland Charge",
+    "file": "the-highland-charge.mp3",
+    "length": "3:52",
+    "map": "the-highland-charge.map.json",
+    "dance": "reel"
+  },
+  {
+    "name": "The Highland Charge (take 2)",
+    "file": "the-highland-charge-2.mp3",
+    "length": "4:00",
+    "map": "the-highland-charge-2.map.json",
+    "dance": "reel"
+  },
+  {
+    "name": "Rising Harp Chord",
+    "file": "rising-harp-chord.mp3",
+    "length": "3:38",
+    "map": "rising-harp-chord.map.json",
+    "dance": "reel"
+  },
+  {
+    "name": "Rising Harp Chord (take 2)",
+    "file": "rising-harp-chord-2.mp3",
+    "length": "3:52",
+    "map": "rising-harp-chord-2.map.json",
+    "dance": "reel"
+  },
+  {
     "name": "Highland Dance",
     "file": "highland-dance.mp3",
     "length": "3:00"

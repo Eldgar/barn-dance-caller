@@ -1,0 +1,103 @@
+{
+ "song": "Rising Harp Chord",
+ "bpm": 123,
+ "end": 218.384,
+ "sections": [
+  {
+   "t": 0.0,
+   "type": "intro",
+   "round": 0,
+   "why": "quiet opening"
+  },
+  {
+   "t": 16.149,
+   "type": "calm",
+   "round": 0,
+   "why": "quiet opening, continued"
+  },
+  {
+   "t": 32.125,
+   "type": "calm",
+   "round": 0,
+   "why": "quiet opening, continued"
+  },
+  {
+   "t": 48.065,
+   "type": "full",
+   "round": 1,
+   "why": "loud: full band"
+  },
+  {
+   "t": 64.017,
+   "type": "claps",
+   "round": 1,
+   "why": "loud, next phrase"
+  },
+  {
+   "t": 75.941,
+   "type": "calm",
+   "round": 1,
+   "why": "quiet stretch"
+  },
+  {
+   "t": 91.765,
+   "type": "calm",
+   "round": 1,
+   "why": "quiet stretch"
+  },
+  {
+   "t": 99.683,
+   "type": "peak",
+   "round": 1,
+   "why": "loud, third phrase"
+  },
+  {
+   "t": 107.566,
+   "type": "build",
+   "round": 1,
+   "why": "short dip after the big part"
+  },
+  {
+   "t": 115.415,
+   "type": "full",
+   "round": 2,
+   "why": "loud: full band"
+  },
+  {
+   "t": 131.065,
+   "type": "claps",
+   "round": 2,
+   "why": "loud, next phrase"
+  },
+  {
+   "t": 146.657,
+   "type": "peak",
+   "round": 2,
+   "why": "loud, third phrase"
+  },
+  {
+   "t": 162.284,
+   "type": "full",
+   "round": 2,
+   "why": "loud: full band"
+  },
+  {
+   "t": 177.853,
+   "type": "build",
+   "round": 2,
+   "why": "short dip after the big part"
+  },
+  {
+   "t": 181.743,
+   "type": "full",
+   "round": 3,
+   "why": "loud: full band"
+  },
+  {
+   "t": 197.3,
+   "type": "outro",
+   "round": 0,
+   "why": "last quiet part"
+  }
+ ]
+}

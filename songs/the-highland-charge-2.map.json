@@ -1,0 +1,91 @@
+{
+ "song": "The Highland Charge (take 2)",
+ "bpm": 129,
+ "end": 239.572,
+ "sections": [
+  {
+   "t": 0.0,
+   "type": "intro",
+   "round": 0,
+   "why": "quiet opening"
+  },
+  {
+   "t": 17.299,
+   "type": "calm",
+   "round": 0,
+   "why": "quiet opening, continued"
+  },
+  {
+   "t": 32.078,
+   "type": "calm",
+   "round": 0,
+   "why": "quiet opening, continued"
+  },
+  {
+   "t": 45.616,
+   "type": "full",
+   "round": 1,
+   "why": "loud: full band"
+  },
+  {
+   "t": 70.275,
+   "type": "claps",
+   "round": 1,
+   "why": "loud, next phrase"
+  },
+  {
+   "t": 94.645,
+   "type": "peak",
+   "round": 1,
+   "why": "loud, third phrase"
+  },
+  {
+   "t": 109.633,
+   "type": "build",
+   "round": 1,
+   "why": "big part keeps going: new head couple"
+  },
+  {
+   "t": 124.587,
+   "type": "full",
+   "round": 2,
+   "why": "loud: full band"
+  },
+  {
+   "t": 139.494,
+   "type": "claps",
+   "round": 2,
+   "why": "loud, next phrase"
+  },
+  {
+   "t": 154.413,
+   "type": "peak",
+   "round": 2,
+   "why": "loud, third phrase"
+  },
+  {
+   "t": 169.169,
+   "type": "build",
+   "round": 2,
+   "why": "big part keeps going: new head couple"
+  },
+  {
+   "t": 183.925,
+   "type": "full",
+   "round": 3,
+   "why": "loud: full band"
+  },
+  {
+   "t": 206.019,
+   "type": "claps",
+   "round": 3,
+   "why": "loud, next phrase"
+  },
+  {
+   "t": 224.374,
+   "type": "outro",
+   "round": 0,
+   "why": "last 8 bars"
+  }
+ ]
+}
