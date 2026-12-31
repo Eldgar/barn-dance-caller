@@ -409,11 +409,15 @@ function planner(fill){const F=id=>dn.all[dn.idx[id]],D=DEF[dn.key],dj=dn.idx[D]
   let ns=all.map(len),used=ns.reduce((s,v)=>s+v,0);
   if(used>L){const base=Math.floor(L/all.length),ex=L-base*all.length;ns=all.map((_,q)=>base+(q<ex?1:0));used=L}
   const mv=[];ids.forEach((id,q)=>{push(id,ns[q],q?{sec:o.sec}:o);mv.push([F(id).call,ns[q]])});
-  if(L-used>0){def(L-used,{sec:o.sec});mv.push([F(D).call+' (no call)',L-used])}
+  let left=L-used;
+  if(o.filler)while(left>40){def(16,{sec:o.sec});mv.push([F(D).call+' (no call)',16]);left-=16;
+   for(const id of o.filler()){const n=Math.min(FLEN[id]||F(id).beats,left-8);if(n<4)break;push(id,n,{sec:o.sec});mv.push([F(id).call,n]);left-=n}}
+  if(left>0){def(left,{sec:o.sec});mv.push([F(D).call+' (no call)',left])}
   tail.forEach((id,q)=>{const n=ns[ids.length+q];push(id,n,{sec:o.sec});mv.push([F(id).call,n])});return mv};
  fill(place);let b=0;for(const g of plan){g.b=b;b+=g.n}}
 function featPool(c){const out=[];for(const e of (dn.pools[c]||[])){const ids=(Array.isArray(e)?e:[e]).filter(id=>id!=='dip'&&id!==DEF[dn.key]);if(ids.length&&!out.some(o=>o.join()===ids.join()))out.push(ids)}return out}
 function makePlan(){if(useMap()){mapPlan();return}if(mode!=='file'||!song||danceStart==null)return;sec=sections(danceStart);if(!sec)return;
+ if(dn===reel){let p=0;reelRounds(sec.S.map(x=>{const o={b0:p,b1:p+x.len,type:x.cls};p+=x.len;return o}));return}
  const rot={calm:0,lively:0};let pos=0,lastSw=-999;
  planner(place=>sec.S.forEach((x,si)=>{let ids=[];
   if(x.cls==='calm'&&dn.pools.swap&&pos>=64&&pos-lastSw>=SWAPGAP&&x.len>=16){ids=[dn.pools.swap];lastSw=pos}
@@ -439,12 +443,41 @@ const FEAT={reel:{intro:[['honor']],calm:[['fwd'],['dsd']],full:[['swing'],['two
  circle:{intro:[['cl']],calm:[['cl'],['cr']],full:[['sw'],['mid']],claps:[['mid']],peak:[['sw'],['cl']],march:[['cr']],build:[['mid']],outro:[['cl']]},
  trio:{full:[['fig8']],claps:[['fig8']],peak:[['fig8']]}};
 const SWAPAT={reel:['calm'],circle:['calm','march','build'],trio:['calm','march','build','intro']};
-function mapPlan(){mapSecs=mapSections();const rot={},R=(k,arr)=>arr.length?arr[((rot[k]=(rot[k]||0)+1)-1)%arr.length]:[],FT=FEAT[dn.key];let lastSw=-999;
+function mapPlan(){mapSecs=mapSections();if(dn===reel){reelRounds(mapSecs);return}const rot={},R=(k,arr)=>arr.length?arr[((rot[k]=(rot[k]||0)+1)-1)%arr.length]:[],FT=FEAT[dn.key];let lastSw=-999;
  planner(place=>mapSecs.forEach((x,si)=>{const L=x.b1-x.b0;x.moves=[];if(L<=0)return;let ids=R(x.type,FT[x.type]||[]).slice(),tail=[];
   if(dn===reel&&x.type==='build'&&(mapSecs[si-1]||{}).type==='march')ids=[];
   if(dn===reel&&x.type==='outro')tail=['bow'];
   if(dn.pools.swap&&SWAPAT[dn.key].includes(x.type)&&x.b0>=64&&x.b0-lastSw>=SWAPGAP&&L>=16){ids=[dn.pools.swap];lastSw=x.b0}
   x.moves=place(L,ids,{sec:si},tail)}))}
+function reelRounds(S0){
+ /* long sections split into 32-beat phrases so a round can start inside them */
+ const S=[];S0.forEach((x,pi)=>{x.moves=[];const L=x.b1-x.b0;if(x.type==='intro'||x.type==='outro'||L<64){S.push({b0:x.b0,b1:x.b1,type:x.type,pi});return}
+  for(let b=x.b0;b<x.b1;b+=32){const e=x.b1-(b+32)<16?x.b1:b+32;S.push({b0:b,b1:e,type:x.type,pi});if(e===x.b1)break}});
+ /* Virginia Reel: split the song into rounds, one per couple, so every couple gets to be head couple. Each round the head couple
+    sashays, reels the set (if there is room) and peels the banana, on the sections whose music suits them best;
+    the other sections get one move for everyone. */
+ const mid=S.map((x,i)=>i).filter(i=>S[i].type!=='intro'&&S[i].type!=='outro'&&S[i].b1>S[i].b0);
+ const span=mid.reduce((a,i)=>a+S[i].b1-S[i].b0,0),m0=mid.length?S[mid[0]].b0:0;
+ const K=Math.max(1,Math.min(NC*Math.max(1,Math.floor(span/(NC*112))),Math.floor(span/56),mid.length)),rounds=[...Array(K)].map(()=>[]);
+ mid.forEach(i=>rounds[Math.min(K-1,Math.floor((S[i].b0-m0+8)/(span/K)))].push(i));
+ for(let r=K-1;r>0;r--)if(!rounds[r].length)rounds[r].push(rounds[r-1].pop());
+ const fit={sash:{claps:3,lively:2,full:1},reel:{peak:3,lively:2,full:1},cast:{build:3,march:3,calm:2}},HL={sash:16,reel:24,cast:16};
+ const head={};
+ for(const R of rounds){const m=R.length;let best=null,bs=-1e9;
+  for(const items of [['sash','reel','cast'],['sash','cast']]){
+   const rec=(k,from,p)=>{if(k===items.length){let sc=items.length===2?-3:0;const load={};
+     p.forEach((q,j)=>{sc+=fit[items[j]][S[R[q]].type]||0;load[q]=(load[q]||0)+HL[items[j]]});
+     for(const q in load){const L=S[R[q]].b1-S[R[q]].b0;if(load[q]>L)sc-=load[q]-L;sc-=p.filter(v=>v==q).length-1}
+     if(p[p.length-1]===m-1)sc+=1;if(sc>bs){bs=sc;best={items,p}}return}
+    for(let q=from;q<m;q++)rec(k+1,q,p.concat(q))};rec(0,0,[])}
+  best.p.forEach((q,j)=>{(head[R[q]]=head[R[q]]||[]).push(...{sash:['sashD','sashU'],reel:['reelset'],cast:['cast']}[best.items[j]])})}
+ const E=[['fwd'],['swing'],['dsd'],['two'],['rh'],['lh']];let ei=0,lastSw=-999;const nextE=()=>E[ei++%E.length];
+ planner(place=>S.forEach((x,si)=>{const L=x.b1-x.b0;if(L<=0)return;let ids=[],tail=[];
+  if(x.type==='intro')ids=['honor'];else if(x.type==='outro'){ids=['fwd'];tail=['bow']}
+  else if(head[si])ids=head[si];
+  else if(x.type==='calm'&&x.b0>=64&&x.b0-lastSw>=SWAPGAP&&L>=16){ids=[reel.pools.swap];lastSw=x.b0}
+  else ids=nextE();
+  S0[x.pi].moves.push(...place(L,ids,{sec:x.pi,hit:x.type==='lively'&&si>0&&x.b0===S0[x.pi].b0,filler:x.type==='intro'||x.type==='outro'?null:nextE},tail))}))}
 const mm=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
 function renderTimeline(){const box=$('mapTl'),on=useMap()&&!!mapSecs;box.hidden=!on;if(!on)return;
  const total=mapSecs[mapSecs.length-1].b1,bar=$('tlBar');
